@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WA Bulk Link Opener</title>
+    <style>
+        :root {
+            --wa-green: #25D366;
+            --wa-dark: #075E54;
+            --bg-color: #f0f2f5;
+            --white: #ffffff;
+            --text-color: #111b21;
+        }
+
+        body {
+            font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--white);
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background-color: var(--wa-dark);
+            color: white;
+            padding: 15px 20px;
+            text-align: center;
+        }
+
+        .header h2 { margin: 0; font-size: 1.2rem; }
+        .header p { margin: 5px 0 0; font-size: 0.85rem; opacity: 0.9; }
+
+        .content {
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #54656f;
+            font-size: 0.9rem;
+        }
+
+        textarea, input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            resize: vertical;
+            height: 100px;
+        }
+
+        textarea:focus, input:focus {
+            outline: none;
+            border-color: var(--wa-green);
+            box-shadow: 0 0 0 2px rgba(37, 211, 102, 0.2);
+        }
+
+        .btn-action {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--wa-green);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-action:hover { background-color: #1da851; }
+
+        .btn-clear {
+            background-color: #e4e6eb;
+            color: #333;
+            margin-top: 10px;
+        }
+        .btn-clear:hover { background-color: #d8dadf; }
+
+        /* Output List */
+        .results-area {
+            background: #f0f2f5;
+            padding: 15px;
+            border-top: 1px solid #ddd;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .result-item {
+            background: white;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .number-info {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .num-display { font-weight: bold; color: var(--text-color); }
+        .status-badge { font-size: 11px; color: #888; margin-top: 2px; }
+
+        .open-btn {
+            background-color: var(--wa-dark);
+            color: white;
+            text-decoration: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .open-btn.clicked {
+            background-color: #ccc;
+            color: #555;
+            pointer-events: none; /* Prevent double clicks if desired, or remove this line */
+        }
+        
+        .open-btn:hover { opacity: 0.9; }
+
+        .error-msg { color: red; font-size: 12px; margin-top: 5px; display: none; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h2>WA Bulk Link Opener</h2>
+            <p>Paste list of numbers -> Generate Links</p>
+        </div>
+
+        <div class="content">
+            
+            <div class="form-group">
+                <label>Default Country Code (e.g. 92):</label>
+                <input type="number" id="countryCode" value="92" placeholder="92">
+            </div>
+
+            <div class="form-group">
+                <label>Paste Numbers (One per line or comma separated):</label>
+                <textarea id="inputNumbers" placeholder="0300 1234567&#10;+92 321 5555555&#10;0345-1234567"></textarea>
+                <div id="error" class="error-msg">Please enter at least one number.</div>
+            </div>
+
+            <div class="form-group">
+                <label>Message (Optional):</label>
+                <input type="text" id="preMessage" placeholder="Hi, I am interested in your service...">
+            </div>
+
+            <button class="btn-action" onclick="processNumbers()">Generate Chat Links 🚀</button>
+            <button class="btn-action btn-clear" onclick="clearAll()">Clear List</button>
+
+        </div>
+
+        <div class="results-area" id="resultsArea" style="display:none;">
+            <!-- Links will appear here -->
+        </div>
+    </div>
+
+    <script>
+        function processNumbers() {
+            const rawInput = document.getElementById('inputNumbers').value;
+            const defaultCode = document.getElementById('countryCode').value;
+            const message = document.getElementById('preMessage').value;
+            const resultsArea = document.getElementById('resultsArea');
+            const errorMsg = document.getElementById('error');
+
+            if (!rawInput.trim()) {
+                errorMsg.style.display = 'block';
+                return;
+            }
+            errorMsg.style.display = 'none';
+
+            // Split input by new line OR comma
+            const lines = rawInput.split(/[\n,]/);
+            
+            resultsArea.innerHTML = ""; // Clear previous results
+            resultsArea.style.display = "block";
+
+            let count = 0;
+
+            lines.forEach(line => {
+                let cleanNum = line.trim();
+                
+                // Skip empty lines
+                if(!cleanNum) return;
+
+                // 1. Remove all non-numeric characters except +
+                cleanNum = cleanNum.replace(/[^0-9+]/g, '');
+
+                // 2. Logic to standardize format to: 923001234567
+                
+                // If starts with +, remove it
+                if (cleanNum.startsWith('+')) {
+                    cleanNum = cleanNum.substring(1);
+                }
+
+                // If starts with 0 (e.g., 0300...), replace 0 with country code
+                if (cleanNum.startsWith('0')) {
+                    cleanNum = defaultCode + cleanNum.substring(1);
+                }
+                
+                // If number is short (just local part without 0), prepend country code
+                // Pakistan numbers are usually 10 digits without 0 (e.g. 3001234567)
+                // This is a basic check, can be customized
+                if (cleanNum.length === 10 && !cleanNum.startsWith(defaultCode)) {
+                    cleanNum = defaultCode + cleanNum;
+                }
+
+                // Validate length (basic check: at least 10 digits)
+                if (cleanNum.length < 10) return; 
+
+                count++;
+                createResultItem(cleanNum, message, count);
+            });
+
+            if(count === 0) {
+                resultsArea.innerHTML = "<div style='text-align:center; color:#666;'>No valid numbers found.</div>";
+            }
+        }
+
+        function createResultItem(number, msg, index) {
+            const resultsArea = document.getElementById('resultsArea');
+            
+            // Build the URL
+            const encodedMsg = encodeURIComponent(msg);
+            const waLink = `https://api.whatsapp.com/send?phone=${number}&text=${encodedMsg}`;
+
+            const item = document.createElement('div');
+            item.className = 'result-item';
+            
+            item.innerHTML = `
+                <div class="number-info">
+                    <span class="num-display">+${number}</span>
+                    <span class="status-badge" id="status-${index}">Pending</span>
+                </div>
+                <a href="${waLink}" target="_blank" class="open-btn" onclick="markClicked(${index})">
+                    Open Chat 💬
+                </a>
+            `;
+            
+            resultsArea.appendChild(item);
+        }
+
+        function markClicked(index) {
+            // Change UI to show it was clicked
+            const badge = document.getElementById(`status-${index}`);
+            if(badge) {
+                badge.innerText = "✅ Sent / Opened";
+                badge.style.color = "#25D366";
+                badge.style.fontWeight = "bold";
+            }
+            
+            // Find the button and change style
+            // Note: In real usage, clicking link opens new tab, page doesn't refresh
+            const btn = event.target;
+            btn.classList.add('clicked');
+            btn.innerText = "Opened";
+        }
+
+        function clearAll() {
+            document.getElementById('inputNumbers').value = "";
+            document.getElementById('preMessage').value = "";
+            document.getElementById('resultsArea').style.display = "none";
+            document.getElementById('resultsArea').innerHTML = "";
+        }
+    </script>
+
+</body>
+</html>
